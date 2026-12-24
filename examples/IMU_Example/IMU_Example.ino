@@ -329,8 +329,8 @@ void setup()
 
                 operation_status = 0;
                 chain_status     = M5Chain.setIMUTemperatureWarningThreshold(
-                        devices_list->devices[i].id, imu_temperature_low_threshold, imu_temperature_high_threshold,
-                        &operation_status);
+                    devices_list->devices[i].id, imu_temperature_low_threshold, imu_temperature_high_threshold,
+                    &operation_status);
                 if (chain_status == CHAIN_OK && operation_status) {
                     Serial.printf("ID[%d] set imu temperature warning threshold success\r\n",
                                   devices_list->devices[i].id);
@@ -344,7 +344,7 @@ void setup()
                 uint8_t temperature_low_threshold  = 0;
                 uint8_t temperature_high_threshold = 0;
                 chain_status                       = M5Chain.getIMUTemperatureWarningThreshold(
-                                          devices_list->devices[i].id, &temperature_low_threshold, &temperature_high_threshold);
+                    devices_list->devices[i].id, &temperature_low_threshold, &temperature_high_threshold);
                 if (chain_status == CHAIN_OK) {
                     Serial.printf("ID[%d] get imu temperature warning threshold success, low:%u C high:%u C\r\n",
                                   devices_list->devices[i].id, temperature_low_threshold, temperature_high_threshold);

@@ -265,8 +265,8 @@ void setup()
 
                 operation_status = 0;
                 chain_status     = M5Chain.setENVTemperatureWarningThreshold(
-                        devices_list->devices[i].id, CHAIN_ENV_TEMPERATURE_SOURCE_AHT20, env_temperature_low_threshold,
-                        env_temperature_high_threshold, &operation_status);
+                    devices_list->devices[i].id, CHAIN_ENV_TEMPERATURE_SOURCE_AHT20, env_temperature_low_threshold,
+                    env_temperature_high_threshold, &operation_status);
                 if (chain_status == CHAIN_OK && operation_status) {
                     Serial.printf("ID[%d] set env temperature warning threshold success\r\n",
                                   devices_list->devices[i].id);
@@ -308,7 +308,7 @@ void setup()
                 uint8_t humidity_low_threshold  = 0;
                 uint8_t humidity_high_threshold = 0;
                 chain_status                    = M5Chain.getENVHumidityWarningThreshold(
-                                       devices_list->devices[i].id, &humidity_low_threshold, &humidity_high_threshold);
+                    devices_list->devices[i].id, &humidity_low_threshold, &humidity_high_threshold);
                 if (chain_status == CHAIN_OK) {
                     Serial.printf("ID[%d] get env humidity warning threshold success, low:%u %% high:%u %%\r\n",
                                   devices_list->devices[i].id, humidity_low_threshold, humidity_high_threshold);
@@ -332,7 +332,7 @@ void setup()
                 uint16_t pressure_low_threshold_x10  = 0;
                 uint16_t pressure_high_threshold_x10 = 0;
                 chain_status                         = M5Chain.getENVPressureWarningThreshold(
-                                            devices_list->devices[i].id, &pressure_low_threshold_x10, &pressure_high_threshold_x10);
+                    devices_list->devices[i].id, &pressure_low_threshold_x10, &pressure_high_threshold_x10);
                 if (chain_status == CHAIN_OK) {
                     Serial.printf("ID[%d] get env pressure warning threshold success, low:%.1f hPa high:%.1fhPa\r\n",
                                   devices_list->devices[i].id, pressure_low_threshold_x10 / 10.0f,
@@ -357,7 +357,7 @@ void setup()
                 int32_t altitude_low_threshold_cm  = 0;
                 int32_t altitude_high_threshold_cm = 0;
                 chain_status                       = M5Chain.getENVAltitudeWarningThreshold(
-                                          devices_list->devices[i].id, &altitude_low_threshold_cm, &altitude_high_threshold_cm);
+                    devices_list->devices[i].id, &altitude_low_threshold_cm, &altitude_high_threshold_cm);
                 if (chain_status == CHAIN_OK) {
                     Serial.printf("ID[%d] get env altitude warning threshold success, low:%ld cm high:%ld cm\r\n",
                                   devices_list->devices[i].id, altitude_low_threshold_cm, altitude_high_threshold_cm);
