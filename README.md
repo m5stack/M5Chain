@@ -256,3 +256,16 @@ https://docs.m5stack.com/en/products/sku/U239
 
 ## License
 - [MIT](https://github.com/m5stack/M5Chain/blob/main/LICENSE)
+
+# Chain 4Relay
+
+## Overview
+Chain 4Relay is a four-channel relay output node in the M5Stack Chain series. You can switch each relay on or off independently or set all four channels in a single command. You can also read back the current output state of each channel. A programmable RGB LED provides visual feedback.
+
+### SKU: U250
+
+## Related Link
+https://docs.m5stack.com/en/products/sku/U250
+
+## License
+- [MIT](https://github.com/m5stack/M5Chain/blob/main/LICENSE)

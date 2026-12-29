@@ -7,11 +7,8 @@
 /*
  * Chain 4Relay example
  *
- * This example demonstrates the common RGB interface together with the
- * 4Relay command interface:
- * - set and read RGB colors;
- * - set one relay channel and read its actual level;
- * - set all four relay channels with one request and read them back.
+ * After the RGB test, cycle through CH1 to CH4 once per second.
+ * Turn on only the selected channel and print all four output levels read back from the device.
  */
 
 #include "M5Chain.h"
@@ -57,12 +54,6 @@ static void printSetResult(uint16_t id, const char *name, chain_status_t status,
     }
 }
 
-static void printRelayBits(uint8_t levels)
-{
-    levels &= 0x0F;
-    Serial.printf("0b%u%u%u%u", (levels >> 3) & 0x01, (levels >> 2) & 0x01, (levels >> 1) & 0x01, levels & 0x01);
-}
-
 static void testRGB(uint16_t id)
 {
     operation_status = 0;
@@ -92,59 +83,6 @@ static void testRGB(uint16_t id)
     }
 }
 
-static bool readRelayLevels(uint8_t id, uint8_t *levels)
-{
-    chain_status = M5Chain.get4RelayLevels(id, levels);
-    if (chain_status != CHAIN_OK) {
-        Serial.printf("4Relay ID[%u] read levels failed, chain_status:%d\r\n", id, chain_status);
-        return false;
-    }
-
-    Serial.printf("4Relay ID[%u] actual levels: ", id);
-    printRelayBits(*levels);
-    Serial.println();
-    return true;
-}
-
-static void testRelays(uint8_t id)
-{
-    // Demonstrate single-channel writes and verify the selected channel.
-    for (uint8_t index = 0; index < CHAIN_4RELAY_CHANNEL_COUNT; index++) {
-        uint8_t level    = index & 0x01;
-        operation_status = 0;
-        chain_status     = M5Chain.set4RelayLevel(id, index, level, &operation_status);
-        char message[32] = {0};
-        snprintf(message, sizeof(message), "set relay %u to %u", index, level);
-        printSetResult(id, message, chain_status, operation_status);
-
-        uint8_t actual = 0;
-        if (readRelayLevels(id, &actual)) {
-            bool matched = (((actual >> index) & 0x01) == level);
-            Serial.printf("4Relay ID[%u] channel %u expected:%u actual:%u %s\r\n", id, index, level,
-                          (actual >> index) & 0x01, matched ? "match" : "mismatch");
-        }
-        delay(300);
-    }
-
-    // Demonstrate the one-byte all-channel request and verify all four bits.
-    const uint8_t levels = 0b0101;
-    operation_status     = 0;
-    chain_status         = M5Chain.set4RelayLevels(id, levels, &operation_status);
-    printSetResult(id, "set all relays", chain_status, operation_status);
-
-    uint8_t actual = 0;
-    if (readRelayLevels(id, &actual)) {
-        Serial.printf("4Relay ID[%u] expected levels: ", id);
-        printRelayBits(levels);
-        Serial.printf(" %s\r\n", ((actual & 0x0F) == levels) ? "match" : "mismatch");
-    }
-
-    // Leave the relay outputs in a safe all-low state after the demonstration.
-    operation_status = 0;
-    chain_status     = M5Chain.set4RelayLevels(id, 0b0000, &operation_status);
-    printSetResult(id, "clear all relays", chain_status, operation_status);
-}
-
 void setup()
 {
     Serial.begin(115200);
@@ -172,6 +110,7 @@ void setup()
     devices_list->count   = device_nums;
     devices_list->devices = (device_info_t *)malloc(sizeof(device_info_t) * device_nums);
     if (devices_list->devices == nullptr || !M5Chain.getDeviceList(devices_list)) {
+        devices_list->count = 0;  // Do not control devices after an incomplete scan.
         Serial.println("get devices list failed");
         return;
     }
@@ -186,25 +125,52 @@ void setup()
 
         uint16_t id = devices_list->devices[i].id;
         testRGB(id);
-        testRelays((uint8_t)id);
         Serial.printf("4Relay ID[%u] type code: 0x%04X\r\n", id, M5Chain.get4RelayTypeCode());
     }
 }
 
 void loop()
 {
+    static uint8_t channel          = 0;
+    static unsigned long lastSwitch = millis() - 1000UL;  // Start with CH1 immediately.
+
+    const unsigned long now = millis();
+    if (now - lastSwitch < 1000UL) {
+        delay(1);
+        return;
+    }
+    lastSwitch = now;
+
     if (devices_list == nullptr || devices_list->devices == nullptr) {
-        delay(1000);
         return;
     }
 
+    // Set all four outputs in one request: 0001 -> 0010 -> 0100 -> 1000.
+    const uint8_t levels = 1U << channel;
     for (uint16_t i = 0; i < devices_list->count; i++) {
         if (devices_list->devices[i].device_type != CHAIN_4RELAY_TYPE_CODE) {
             continue;
         }
 
-        uint8_t levels = 0;
-        readRelayLevels((uint8_t)devices_list->devices[i].id, &levels);
+        const uint8_t id = devices_list->devices[i].id;
+        operation_status = 0;
+        chain_status     = M5Chain.set4RelayLevels(id, levels, &operation_status);
+        if (chain_status != CHAIN_OK || operation_status != 1) {
+            printSetResult(id, "set relay levels", chain_status, operation_status);
+        }
+
+        uint8_t actual = 0;
+        chain_status   = M5Chain.get4RelayLevels(id, &actual);
+        if (chain_status != CHAIN_OK) {
+            Serial.printf("4Relay ID[%u] read levels failed, chain_status:%d\r\n", id, chain_status);
+            continue;
+        }
+
+        Serial.printf("4Relay ID[%u]", id);
+        for (uint8_t ch = 0; ch < CHAIN_4RELAY_CHANNEL_COUNT; ch++) {
+            Serial.printf(" CH%u: %s", ch + 1U, (actual & (1U << ch)) ? "ON" : "OFF");
+        }
+        Serial.println();
     }
-    delay(1000);
+    channel = (channel + 1U) % CHAIN_4RELAY_CHANNEL_COUNT;
 }
